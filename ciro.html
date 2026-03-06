@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ciro | Melih Can Boutique</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<style>
+:root { --gold: #B8860B; --dark: #1a1a1a; }
+body { font-family: sans-serif; background: var(--dark); color: white; margin: 0; padding: 0; }
+.header { background: #222; display: flex; justify-content: space-around; padding: 15px; border-bottom: 2px solid var(--gold); position: sticky; top: 0; z-index: 100; }
+.header a { color: var(--gold); text-decoration: none; font-weight: bold; font-size: 0.9em; }
+.container { padding: 20px; max-width: 600px; margin: auto; }
+.stat-box { background: #2a2a2a; padding: 20px; border-radius: 15px; text-align: center; border: 1px solid var(--gold); margin-bottom: 20px; }
+.stat-box h2 { color: var(--gold); margin: 0; font-size: 2em; }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.9em; }
+th, td { padding: 10px; border-bottom: 1px solid #444; text-align: left; }
+th { color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="header">
+<a href="index.html">➕ KAYIT</a>
+<a href="galeri.html">🛍️ GALERİ</a>
+<a href="barkod.html">🔍 KASA</a>
+<a href="ciro.html">💰 CİRO</a>
+</div>
+<div class="container">
+<div class="stat-box"><small>GÜNLÜK TOPLAM HASILAT</small><h2 id="t_ciro">0.00 ₺</h2></div>
+<table>
+<thead><tr><th>Saat</th><th>Ürün</th><th>Fiyat</th></tr></thead>
+<tbody id="s_body"></tbody>
+</table>
+<button onclick="if(confirm('Tüm ciroyu silmek istediğine emin misin?')) db.ref('satislar').remove();" style="margin-top: 30px; background: #ff4444; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; width: 100%;">GÜNÜ KAPAT (VERİLERİ SIFIRLA)</button>
+</div>
+<script>
+const firebaseConfig = {
+apiKey: "AIzaSyDEmPWuwrK-asVH5px4k2eWFAbMFRHdayA",
+authDomain: "outlowgkc-dedfc.firebaseapp.com",
+databaseURL: "https://outlowgkc-dedfc-default-rtdb.firebaseio.com",
+projectId: "outlowgkc-dedfc",
+storageBucket: "outlowgkc-dedfc.firebasestorage.app",
+messagingSenderId: "363497968411",
+appId: "1:363497968411:web:aa32997f365f87709239be"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+db.ref('satislar').on('value', (snap) => {
+const data = snap.val();
+let html = "";
+let toplam = 0;
+for (let key in data) {
+let s = data[key];
+toplam += parseFloat(s.fiyat);
+html = `<tr><td>${s.saat}</td><td>${s.ad}</td><td>${s.fiyat} ₺</td></tr>` + html;
+}
+document.getElementById('s_body').innerHTML = html;
+document.getElementById('t_ciro').innerText = toplam.toFixed(2) + " ₺";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kayıt | Melih Can Boutique</title>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<style>
+:root { --gold: #B8860B; --dark: #1a1a1a; }
+body { font-family: sans-serif; background: var(--dark); color: #fff; margin: 0; padding: 0; }
+.header { background: #222; display: flex; justify-content: space-around; padding: 15px; border-bottom: 2px solid var(--gold); position: sticky; top: 0; z-index: 100; }
+.header a { color: var(--gold); text-decoration: none; font-weight: bold; font-size: 0.9em; }
+.box { background: #2a2a2a; padding: 25px; border-radius: 20px; max-width: 500px; margin: 20px auto; border: 1px solid #444; }
+h2 { color: var(--gold); text-align: center; margin-top: 0; }
+input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #444; border-radius: 10px; background: #333; color: #fff; box-sizing: border-box; }
+.result-box { background: #111; border: 1px dashed var(--gold); padding: 15px; border-radius: 10px; text-align: center; margin-top: 15px; }
+#live-price { font-size: 2em; color: var(--gold); font-weight: bold; display: block; }
+.cam-btn { background: #444; color: var(--gold); border: 1px dashed var(--gold); padding: 12px; border-radius: 10px; text-align: center; cursor: pointer; display: block; margin-top: 10px; }
+.save-btn { width: 100%; padding: 18px; background: var(--gold); border: none; border-radius: 12px; color: #000; font-weight: bold; margin-top: 20px; cursor: pointer; text-transform: uppercase; }
+#preview { width: 100%; border-radius: 10px; margin-top: 10px; display: none; }
+</style>
+</head>
+<body>
+<div class="header">
+<a href="index.html">➕ KAYIT</a>
+<a href="galeri.html">🛍️ GALERİ</a>
+<a href="barkod.html">🔍 KASA</a>
+<a href="ciro.html">💰 CİRO</a>
+</div>
+
+<div class="box">
+<h2>👑 BULUT KAYIT PANELİ</h2>
+<input type="text" id="code" placeholder="Barkod No">
+<input type="text" id="name" placeholder="Ürün Adı">
+<input type="number" id="stok" placeholder="Başlangıç Stoğu">
+<div style="display: flex; gap: 5px;">
+<input type="number" id="cost" placeholder="Alış ₺" oninput="fiyatHesapla()">
+<input type="number" id="kdv" value="20" oninput="fiyatHesapla()">
+<input type="number" id="profit" value="50" oninput="fiyatHesapla()">
+</div>
+<div class="result-box"><small style="color: #aaa;">SATIŞ FİYATI</small><span id="live-price">0.00 ₺</span></div>
+<label class="cam-btn" for="cam-input">📸 FOTOĞRAF ÇEK</label>
+<input type="file" id="cam-input" accept="image/*" capture="environment" style="display: none;">
+<img id="preview">
+<button class="save-btn" onclick="kaydet()">BULUTA KAYDET</button>
+</div>
+
+<script>
+// SENİN FİREBASE BİLGİLERİN
+const firebaseConfig = {
+apiKey: "AIzaSyDEmPWuwrK-asVH5px4k2eWFAbMFRHdayA",
+authDomain: "outlowgkc-dedfc.firebaseapp.com",
+databaseURL: "https://outlowgkc-dedfc-default-rtdb.firebaseio.com",
+projectId: "outlowgkc-dedfc",
+storageBucket: "outlowgkc-dedfc.firebasestorage.app",
+messagingSenderId: "363497968411",appId: "1:363497968411:web:aa32997f365f87709239be"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let base64Img = "";
+function fiyatHesapla() {
+let c = parseFloat(document.getElementById('cost').value) || 0;
+let k = parseFloat(document.getElementById('kdv').value) || 0;
+let p = parseFloat(document.getElementById('profit').value) || 0;
+let res = (c * (1 + (k+10)/100)) * (1 + (p/100));
+document.getElementById('live-price').innerText = res.toFixed(2) + " ₺";
+}
+
+document.getElementById('cam-input').onchange = function(e) {
+let reader = new FileReader();
+reader.onload = function() { base64Img = reader.result; document.getElementById('preview').src = base64Img; document.getElementById('preview').style.display = "block"; };
+reader.readAsDataURL(e.target.files[0]);
+};
+
+function kaydet() {
+let barkod = document.getElementById('code').value;
+if(!barkod) { alert("Barkod girmelisin!"); return; }
+
+db.ref('envanter/' + barkod).set({
+id: barkod,
+name: document.getElementById('name').value || "Ürün",
+stok: parseInt(document.getElementById('stok').value) || 0,
+price: document.getElementById('live-price').innerText.replace(" ₺", ""),
+img: base64Img || 'https://via.placeholder.com/150'
+}).then(() => {
+alert("Ürün Buluta Kaydedildi!");
+location.reload();
+});
+}
+</script>
+</body>
+</html>

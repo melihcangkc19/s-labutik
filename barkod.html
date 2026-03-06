@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kasa | Melih Can Boutique</title>
+<!-- SDK'lar -->
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+:root { --gold: #B8860B; --dark: #1a1a1a; }
+body { font-family: sans-serif; background: #000; color: white; margin: 0; padding: 0; text-align: center; }
+.header { background: #222; display: flex; justify-content: space-around; padding: 15px; border-bottom: 2px solid var(--gold); position: sticky; top: 0; z-index: 100; }
+.header a { color: var(--gold); text-decoration: none; font-weight: bold; font-size: 0.9em; }
+#reader { width: 100%; max-width: 450px; margin: 20px auto; border: 2px solid var(--gold); border-radius: 20px; overflow: hidden; }
+.res-box { margin: 20px; padding: 20px; background: #1a1a1a; border-radius: 20px; border: 1px solid var(--gold); }
+.satis-btn { background: var(--gold); color: #000; border: none; padding: 15px; border-radius: 10px; font-weight: bold; width: 100%; margin-top: 15px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="header">
+<a href="index.html">➕ KAYIT</a>
+<a href="galeri.html">🛍️ GALERİ</a>
+<a href="barkod.html">🔍 KASA</a>
+<a href="ciro.html">💰 CİRO</a>
+</div>
+<div id="reader"></div>
+<div class="res-box" id="res">Barkod okutun...</div>
+
+<script>
+const firebaseConfig = {
+apiKey: "AIzaSyDEmPWuwrK-asVH5px4k2eWFAbMFRHdayA",
+authDomain: "outlowgkc-dedfc.firebaseapp.com",
+databaseURL: "https://outlowgkc-dedfc-default-rtdb.firebaseio.com",
+projectId: "outlowgkc-dedfc",
+storageBucket: "outlowgkc-dedfc.firebasestorage.app",
+messagingSenderId: "363497968411",
+appId: "1:363497968411:web:aa32997f365f87709239be"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const scanner = new Html5Qrcode("reader");
+scanner.start({ facingMode: "environment" }, { fps: 15, qrbox: 250 }, (text) => {
+db.ref('envanter/' + text).once('value', (snap) => {
+const u = snap.val();
+if(u) {
+document.getElementById('res').innerHTML = `
+<img src="${u.img}" style="width:100px; border-radius:10px;">
+<h1 style="color:var(--gold); margin:5px 0">${u.price} ₺</h1>
+<p>Stok: <b>${u.stok}</b></p>
+<button class="satis-btn" onclick="satisYap('${u.id}', '${u.name}', '${u.price}')">🛒 SATIŞ YAP (BULUTTAN DÜŞ)</button>`;
+} else { document.getElementById('res').innerHTML = `<h2 style="color:red">KAYITSIZ!</h2><p>${text}</p>`; }
+});
+});
+
+function satisYap(id, ad, fiyat) {
+db.ref('envanter/' + id + '/stok').transaction((curr) => {
+if(curr > 0) {
+// CİROYA KAYDET
+db.ref('satislar').push({ ad: ad, fiyat: fiyat, saat: new Date().toLocaleTimeString() });
+return curr - 1;
+}
+return curr;
+}).then(() => { alert("Satış Buluta İşlendi!"); location.reload(); });
+}
+</script>
+</body>
+</html>
