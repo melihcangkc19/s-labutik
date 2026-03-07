@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kayıt | Melih Can Boutique</title>
-<!-- Firebase SDK -->
+<!-- Firebase & Barkod SDK -->
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
 <style>
 :root { --gold: #B8860B; --dark: #1a1a1a; }
 body { font-family: sans-serif; background: var(--dark); color: #fff; margin: 0; padding: 0; }
@@ -14,8 +15,9 @@ body { font-family: sans-serif; background: var(--dark); color: #fff; margin: 0;
 .box { background: #2a2a2a; padding: 25px; border-radius: 20px; max-width: 500px; margin: 20px auto; border: 1px solid #444; }
 h2 { color: var(--gold); text-align: center; margin-top: 0; }
 input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #444; border-radius: 10px; background: #333; color: #fff; box-sizing: border-box; }
-.result-box { background: #111; border: 1px dashed var(--gold); padding: 15px; border-radius: 10px; text-align: center; margin-top: 15px; }
-#live-price { font-size: 2em; color: var(--gold); font-weight: bold; display: block; }
+.barcode-area { background: #fff; padding: 15px; border-radius: 10px; margin: 15px 0; display: none; text-align: center; }
+.gen-btn { background: #444; color: var(--gold); border: 1px solid var(--gold); padding: 10px; border-radius: 8px; cursor: pointer; font-size: 0.8em; width: 100%; margin-bottom: 10px; }
+.print-btn { background: #B8860B; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 10px; display: block; width: 100%; }
 .cam-btn { background: #444; color: var(--gold); border: 1px dashed var(--gold); padding: 12px; border-radius: 10px; text-align: center; cursor: pointer; display: block; margin-top: 10px; }
 .save-btn { width: 100%; padding: 18px; background: var(--gold); border: none; border-radius: 12px; color: #000; font-weight: bold; margin-top: 20px; cursor: pointer; text-transform: uppercase; }
 #preview { width: 100%; border-radius: 10px; margin-top: 10px; display: none; }
@@ -30,8 +32,17 @@ input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #444; borde
 </div>
 
 <div class="box">
-<h2>👑 BULUT KAYIT PANELİ</h2>
+<h2>👑 ÜRÜN KAYIT PANELİ</h2>
+<div style="position: relative;">
 <input type="text" id="code" placeholder="Barkod No">
+<button class="gen-btn" onclick="barkodUret()">✨ BARKOD ÜRET</button>
+</div>
+
+<div class="barcode-area" id="barcode-wrap">
+<svg id="barcode-img"></svg>
+<button class="print-btn" onclick="yazdir()">🖨️ BARKODU YAZDIR</button>
+</div>
+
 <input type="text" id="name" placeholder="Ürün Adı">
 <input type="number" id="stok" placeholder="Başlangıç Stoğu">
 <div style="display: flex; gap: 5px;">
@@ -39,25 +50,40 @@ input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #444; borde
 <input type="number" id="kdv" value="20" oninput="fiyatHesapla()">
 <input type="number" id="profit" value="50" oninput="fiyatHesapla()">
 </div>
-<div class="result-box"><small style="color: #aaa;">SATIŞ FİYATI</small><span id="live-price">0.00 ₺</span></div>
-<label class="cam-btn" for="cam-input">📸 FOTOĞRAF ÇEK</label>
-<input type="file" id="cam-input" accept="image/*" capture="environment" style="display: none;">
-<img id="preview">
+<div style="background:#111; padding:15px; border-radius:10px; text-align:center; margin-top:15px; border:1px dashed var(--gold);">
+<small style="color: #aaa;">SATIŞ FİYATI</small><br><span id="live-price" style="font-size:2em; color:var(--gold); font-weight:bold;">0.00 ₺</span>
+</div>
+<label class="cam-btn" for="cam-input">📸 ÜRÜN FOTOĞRAFI ÇEK</label><input type="file" id="cam-input" accept="image/*" capture="environment" style="display: none;"><img id="preview">
 <button class="save-btn" onclick="kaydet()">BULUTA KAYDET</button>
 </div>
 
 <script>
-// SENİN FİREBASE BİLGİLERİN
 const firebaseConfig = {
 apiKey: "AIzaSyDEmPWuwrK-asVH5px4k2eWFAbMFRHdayA",
 authDomain: "outlowgkc-dedfc.firebaseapp.com",
 databaseURL: "https://outlowgkc-dedfc-default-rtdb.firebaseio.com",
 projectId: "outlowgkc-dedfc",
 storageBucket: "outlowgkc-dedfc.firebasestorage.app",
-messagingSenderId: "363497968411",appId: "1:363497968411:web:aa32997f365f87709239be"
+messagingSenderId: "363497968411",
+appId: "1:363497968411:web:aa32997f365f87709239be"
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
+
+function barkodUret() {
+let num = Math.floor(100000000000 + Math.random() * 900000000000);
+document.getElementById('code').value = num;
+document.getElementById('barcode-wrap').style.display = "block";
+JsBarcode("#barcode-img", num, { format: "CODE128", width: 2, height: 60, displayValue: true });
+}
+
+function yazdir() {
+const svgData = document.getElementById("barcode-img").outerHTML;
+const win = window.open('', '', 'width=300,height=300');
+win.document.write('<html><body style="text-align:center; padding:20px;">' + svgData + '</body></html>');
+win.document.close();
+win.print();
+}
 
 let base64Img = "";
 function fiyatHesapla() {
@@ -76,18 +102,14 @@ reader.readAsDataURL(e.target.files[0]);
 
 function kaydet() {
 let barkod = document.getElementById('code').value;
-if(!barkod) { alert("Barkod girmelisin!"); return; }
-
+if(!barkod) { alert("Barkod No lazım!"); return; }
 db.ref('envanter/' + barkod).set({
 id: barkod,
 name: document.getElementById('name').value || "Ürün",
 stok: parseInt(document.getElementById('stok').value) || 0,
 price: document.getElementById('live-price').innerText.replace(" ₺", ""),
 img: base64Img || 'https://via.placeholder.com/150'
-}).then(() => {
-alert("Ürün Buluta Kaydedildi!");
-location.reload();
-});
+}).then(() => { alert("Ürün ve Barkod Buluta İşlendi!"); location.reload(); });
 }
 </script>
 </body>
